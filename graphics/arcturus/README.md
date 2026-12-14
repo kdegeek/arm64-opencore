@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo-wide.png" alt="Arcturus Engine" width="560">
+  <img src="assets/logo-wide.png" alt="Arcturus Engine" width="420">
 </p>
 
 # Arcturus Engine

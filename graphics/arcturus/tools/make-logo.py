@@ -3,53 +3,41 @@
 
   tools/make-logo.py OUTDIR            write logo.svg and logo-wide.svg into OUTDIR
 
-The mark: Arcturus is a star, so a ring with rays; the letter A is two strokes meeting at a point, like the
-corner of a triangle, which is what a GPU draws; and where the A's bar would be there is one amber dot, the star.
-Nothing in it is anyone's artwork. The colours are those of assets/banner.svg: navy ground, amber, white.
+The mark is a heavy letter A with one amber dot beside its apex: Arcturus is a star. Flat shapes, two colours
+and white, nothing else. The PNGs next to the SVGs are the SVGs rendered by a browser (the type is the Mac's
+Helvetica Neue and Menlo).
 """
-import math
 import sys
 from pathlib import Path
 
-GROUND = '#050811'
+GROUND = '#0b0d12'
 AMBER = '#f59e0b'
 INK = '#f8fafc'
-DIM = '#94a3b8'
-FONT = "'Avenir Next', 'Helvetica Neue', Helvetica, Arial, sans-serif"
+GREY = '#6b7280'
+SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif"
+MONO = "Menlo, Monaco, monospace"
+
+# the letter in a box of 400: outer outline, then the counter (even-odd), and the star
+LETTER = 'M200,60 L340,340 L262,340 L240,292 L160,292 L138,340 L60,340 Z M200,160 L176,236 L224,236 Z'
 
 
-def mark(cx, cy, scale=1.0):
-    """the mark in a box of 512 units, centred on (cx, cy), scaled"""
-    g = [f'<g transform="translate({cx},{cy}) scale({scale}) translate(-256,-256)" fill="none" stroke-linecap="round" stroke-linejoin="round">']
-    g.append(f'<circle cx="256" cy="256" r="150" stroke="{AMBER}" stroke-width="7"/>')
-    for k in range(12):
-        ang = math.radians(k * 30 - 90)
-        long = k % 3 == 0
-        r0, r1 = 172, 172 + (46 if long else 18)
-        g.append(f'<line x1="{256 + r0 * math.cos(ang):.1f}" y1="{256 + r0 * math.sin(ang):.1f}" '
-                 f'x2="{256 + r1 * math.cos(ang):.1f}" y2="{256 + r1 * math.sin(ang):.1f}" '
-                 f'stroke="{AMBER if long else DIM}" stroke-width="{7 if long else 5}"/>')
-    g.append(f'<path d="M168,344 L256,160 L344,344" stroke="{INK}" stroke-width="16"/>')
-    g.append(f'<circle cx="256" cy="298" r="17" fill="{AMBER}" stroke="none"/>')
-    g.append('</g>')
-    return ''.join(g)
+def mark(x, y, scale):
+    return (f'<g transform="translate({x},{y}) scale({scale})">'
+            f'<path fill-rule="evenodd" fill="{INK}" d="{LETTER}"/><circle cx="318" cy="92" r="20" fill="{AMBER}"/></g>')
 
 
 def tile():
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Arcturus Engine">'
-            f'<rect width="512" height="512" rx="96" fill="{GROUND}"/>' + mark(256, 256, 0.92) + '</svg>')
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 400 400" role="img" aria-label="Arcturus Engine">'
+            f'<rect width="400" height="400" rx="72" fill="{GROUND}"/>' + mark(0, 0, 1) + '</svg>')
 
 
 def wide():
-    w, h = 900, 300
+    w, h = 700, 240
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Arcturus Engine">'
-            f'<rect width="{w}" height="{h}" fill="{GROUND}"/>' + mark(190, 150, 0.46) +
-            f'<g font-family="{FONT}" fill="{INK}">'
-            f'<text x="350" y="172" font-size="104" font-weight="300" letter-spacing="6">arcturus</text>'
-            f'<text x="356" y="222" font-size="30" letter-spacing="14" fill="{AMBER}">engine</text></g>'
-            f'<line x1="356" y1="246" x2="{w - 60}" y2="246" stroke="{DIM}" stroke-width="1" opacity="0.5"/>'
-            f'<text x="{w - 60}" y="274" font-family="{FONT}" font-size="15" letter-spacing="4" fill="{DIM}" text-anchor="end">'
-            'AIR  /  NIR  /  ir3  /  PM4</text></svg>')
+            f'<rect width="{w}" height="{h}" fill="{GROUND}"/>' + mark(10, 8, 0.56) +
+            f'<text x="262" y="134" font-family="{SANS}" font-weight="700" font-size="100" letter-spacing="-2" fill="{INK}">arcturus</text>'
+            f'<text x="268" y="180" font-family="{MONO}" font-size="30" letter-spacing="9" fill="{AMBER}">engine</text>'
+            f'<text x="268" y="214" font-family="{MONO}" font-size="16" letter-spacing="2" fill="{GREY}">AIR  NIR  ir3  PM4</text></svg>')
 
 
 def main(argv):
