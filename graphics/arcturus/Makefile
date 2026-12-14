@@ -9,6 +9,7 @@
 #                        arcturus-engine, and with it (plugin/tests/arcturus-plugin-test.sh; macOS only)
 #   make ios             the library and the probe for iOS 16.5 on the phone (needs the iPhoneOS 16.5 SDK; THEOS
 #                        or SDK= says where), into out/ios/ (make darwin: the same)
+#   make chips           the Adreno chips of the table and what the engine does with each
 #   make bench-encode    CPU time of recording a draw, on this machine
 #   make clean
 
@@ -65,13 +66,20 @@ CORE      = src/pm4.cpp src/gpu.cpp src/command.cpp src/compute.cpp src/texture.
 HOST      = $(CORE) src/fake_gpu.cpp
 TESTS     = $(wildcard validation/*_test.cpp) validation/main.cpp
 
-.PHONY: cache-key-check test test-poison tsan asan check ios darwin clean sweep helper helper-test bench-encode
+.PHONY: chips cache-key-check test test-poison tsan asan check ios darwin clean sweep helper helper-test bench-encode
 
 # (and the front end's archive: a test binary linked before the front end changed passed or failed for the old one)
 $(HOSTOUT)/tests: $(HOST) $(TESTS) $(wildcard include/arcturus-engine/*.hpp) $(wildcard validation/fixtures/*.hpp) validation/test.hpp runtime/ca_paths.c runtime/ca_paths.h \
 		$(if $(strip $(MESA)),$(MESA_BUILD)/src/compiler/air/libair.a)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -pthread -o $@ $(HOST) $(TESTS) $(HOSTLIBS)
+
+# every Adreno the table has a row for, and what the engine does with it (tools/chips.cpp): where help is wanted
+$(HOSTOUT)/chips: tools/chips.cpp $(wildcard include/arcturus-engine/*.hpp)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ tools/chips.cpp
+chips: $(HOSTOUT)/chips
+	@$(HOSTOUT)/chips
 
 # what recording a draw costs the CPU (tools/encode-bench.cpp), on this machine, for comparing builds
 $(HOSTOUT)/encode-bench: tools/encode-bench.cpp $(HOST) $(wildcard include/arcturus-engine/*.hpp)

@@ -139,6 +139,18 @@ def export(directory):
         shutil.copy2(source, destination, follow_symlinks=False)
     # the repository's front page is written from this document (it is kept under boot/opencore/Docs/ so that it is checked)
     shutil.copy2(ROOT / 'boot/opencore/Docs/Repository.md', target / 'README.md')
+    # what belongs at the top of the public repository (CONTRIBUTING.md, .github/): kept under boot/opencore/Public/ so
+    # that it is checked here; `dotgithub` there is `.github` there
+    top = ROOT / 'boot/opencore/Public'
+    for source in sorted(top.rglob('*')):
+        if not source.is_file():
+            continue
+        relative = source.relative_to(top).as_posix()
+        if relative.startswith('dotgithub/'):
+            relative = '.github/' + relative[len('dotgithub/'):]
+        destination = target / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
     print(f'{len(names)} files written to {target}')
     return 0
 
