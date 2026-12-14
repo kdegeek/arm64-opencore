@@ -87,6 +87,8 @@ void arcturus_engine_cb_set_statics_exclude(arcturus_engine_cb *cb, uint32_t blo
 arcturus_engine_device *arcturus_engine_open(void);
 /* whether this driver's tables are for a GPU of that chip ID (arcturus_engine_open() refuses any other, with arcturus_engine_error()) */
 bool arcturus_engine_chip_known(uint32_t chip);
+/* the same answer in words: what stands between this chip and being taken (a row, a generation with emitters, a phone's run) */
+const char *arcturus_engine_chip_status(uint32_t chip);
 /* let arcturus_engine_open take an Adreno A6xx part chip.hpp has a row for but no phone has run (metal_chip_try=1) */
 void arcturus_engine_allow_unverified_chips(bool allow);
 /* (for the tests: a device on the fake GPU, which runs the packets in this process) */

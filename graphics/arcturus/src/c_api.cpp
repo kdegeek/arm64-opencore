@@ -274,6 +274,7 @@ void arcturus_engine_draw_group_stats(uint64_t built[8], uint64_t words[8], uint
 // Tiles, GMEM offsets and the shader compiler are built for one chip (a6xx.hpp). A kernel that does not say (0) is taken at its
 // word that it is that one: only a chip it names as another is refused, so that the window server stays on OpenGL ES there.
 bool arcturus_engine_chip_known(uint32_t chip) { return chips::known(chip); }
+const char* arcturus_engine_chip_status(uint32_t chip) { return chips::statusText(chips::status(chip)); }
 void arcturus_engine_allow_unverified_chips(bool allow) { chips::unverifiedAllowed().store(allow, std::memory_order_relaxed); }
 [[maybe_unused]] static bool chipKnown(uint32_t chip) { return arcturus_engine_chip_known(chip); }
 
@@ -347,10 +348,7 @@ arcturus_engine_device* arcturus_engine_open(void) {
     d->gpu->param(kParamGmemSize, &gmemBytes);
     if (!chipKnown(d->gpu->chipId()) || !chips::select(d->gpu->chipId(), gmemBytes)) {
         char text[160];
-        snprintf(text, sizeof(text), chips::isA7xx(d->gpu->chipId()) ?
-                     "the GPU's chip ID is %#x: an A7xx, whose registers and command emitters this build has not got (chip.hpp has its profile only)" :
-                     "the GPU's chip ID is %#x: this build has no profile that has run on a phone for it (chip.hpp; metal_chip_try=1 tries the others)",
-                 d->gpu->chipId());
+        snprintf(text, sizeof(text), "the GPU's chip ID is %#x: %s", d->gpu->chipId(), chips::statusText(chips::status(d->gpu->chipId())));
         failed(text);
         delete d;
         return nullptr;

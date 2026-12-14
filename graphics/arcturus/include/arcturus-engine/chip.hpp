@@ -58,16 +58,41 @@ inline const ChipProfile* find(uint32_t chipId) {
     return findRow(chipId);
 }
 
-// A chip is known when it has an A6xx row and the row is verified, or the caller allows rows nobody ran yet. An A7xx row
-// (the Adreno 740 is chip 0x43050a01 to Mesa) is a profile without registers or emitters: never known, whatever is allowed.
+// Whether the engine can record for a generation: it has that generation's registers and the emitters that write them.
+// This is the one line a port of a new generation changes, and only once its emitters have drawn on a phone of that
+// generation: the A7xx has registers (a7xx.hpp) and a retargeting layer, but not the emitters the header above lists.
+inline constexpr bool generationRecordable(uint32_t generation) { return generation == 6; }
+
+// Why a chip is taken or refused, so that someone adapting another Adreno sees what is left, not only "no".
+enum class Status {
+    Ready,          // a row for it, its generation can be recorded, and a phone ran it (or the caller allows rows nobody ran)
+    NeedsPhoneRun,  // a row and a generation that can be recorded, but no phone has run it: arcturus_engine_allow_unverified_chips
+    NoEmitters,     // a row, but its generation has no emitters in this build (the A7xx): allowing unverified rows does not help
+    NoRow,          // no row in chip_table.hpp: tools/mk-chips.py makes it from Mesa's table
+};
+
 inline std::atomic<bool>& unverifiedAllowed() {
     static std::atomic<bool> allowed{false};
     return allowed;
 }
-inline bool known(uint32_t chipId) {
+inline Status status(uint32_t chipId) {
     const ChipProfile* p = find(chipId);
-    return p != nullptr && p->generation == 6 && (p->verified || unverifiedAllowed().load(std::memory_order_relaxed));
+    if (p == nullptr) return Status::NoRow;
+    if (!generationRecordable(p->generation)) return Status::NoEmitters;
+    if (!p->verified && !unverifiedAllowed().load(std::memory_order_relaxed)) return Status::NeedsPhoneRun;
+    return Status::Ready;
 }
+inline const char* statusText(Status s) {
+    switch (s) {
+    case Status::Ready: return "ready: a row for it, and its generation can be recorded";
+    case Status::NeedsPhoneRun: return "a row for it, but no phone has run it (metal_chip_try=1 tries it)";
+    case Status::NoEmitters: return "a row for it, but its generation has no emitters in this build (chip.hpp says what is missing)";
+    case Status::NoRow: return "no row for it in chip_table.hpp (tools/mk-chips.py makes one from Mesa's table)";
+    }
+    return "";
+}
+// A chip is known when it is Ready.
+inline bool known(uint32_t chipId) { return status(chipId) == Status::Ready; }
 
 // the chip the engine records for: the A635's with its 512 KiB of GMEM until a device selects another
 inline ChipProfile& liveProfile() {

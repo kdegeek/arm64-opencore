@@ -64,6 +64,10 @@ TEST(c_api_copy_and_callbacks) {
     CHECK(arcturus_engine_chip_known(0x06030500));  // this phone's
     CHECK(arcturus_engine_chip_known(0));           // a kernel that does not say
     CHECK(!arcturus_engine_chip_known(0x06060000)); // another Adreno with no row in chip.hpp: its registers are unchecked
+    CHECK(strstr(arcturus_engine_chip_status(0x43050a01), "no emitters") != nullptr);       // the Adreno 740: a row, no emitters
+    CHECK(strstr(arcturus_engine_chip_status(0x06060000), "no phone has run") != nullptr);  // an A660: a row nobody ran
+    CHECK(strstr(arcturus_engine_chip_status(0x12345678), "no row") != nullptr);
+    CHECK(strstr(arcturus_engine_chip_status(0x06030500), "ready") != nullptr);
     CHECK(strlen(arcturus_engine_error()) > 0);
 }
 

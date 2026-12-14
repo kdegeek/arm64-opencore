@@ -5957,6 +5957,13 @@ TEST(the_gmem_plan_follows_the_active_chips_profile) {
     chips::unverifiedAllowed().store(true);
     CHECK(chips::known(0x06060000));
     chips::unverifiedAllowed().store(false);
+    // the reasons: a row nobody ran, an A7xx (no emitters, whatever is allowed), a chip with no row, and the A635
+    CHECK(chips::status(0x06060000) == chips::Status::NeedsPhoneRun && chips::status(0x43050a01) == chips::Status::NoEmitters);
+    CHECK(chips::status(0x12345678) == chips::Status::NoRow && chips::status(0x06030500) == chips::Status::Ready && chips::status(0) == chips::Status::Ready);
+    chips::unverifiedAllowed().store(true);
+    CHECK(chips::status(0x06060000) == chips::Status::Ready && chips::status(0x43050a01) == chips::Status::NoEmitters);
+    chips::unverifiedAllowed().store(false);
+    CHECK(chips::generationRecordable(6) && !chips::generationRecordable(7) && !chips::generationRecordable(8));
     CHECK(saved.rbCcuCntlGmem() == 0x3c400000 && saved.ccuColorOffset() == a6xx::kGmemCcuColorOffset);
     CHECK(saved.rbCcuCntlSysmem() == a6xx::rbCcuCntlSysmem());
     Rig r;
