@@ -452,7 +452,7 @@ arcturus_engine_kernel* arcturus_engine_kernel_compile(arcturus_engine_library* 
         return nullptr;
     }
     if (f->type != MetalFunction::kKernel) {
-        failed(std::string(function) + " is not a kernel (TYPE " + std::to_string(f->type) + "); only those run here yet");
+        failed(std::string(function ? function : "(null)") + " is not a kernel (TYPE " + std::to_string(f->type) + "); only those run here yet");
         return nullptr;
     }
     return arcturus_engine_kernel_compile_bitcode(bytes, size_t(length));
@@ -1557,7 +1557,7 @@ static bool functionBitcode(arcturus_engine_library* l, const char* function, Me
         return false;
     }
     if (f->type != want) {
-        failed(std::string(function) + " is not a " + (want == MetalFunction::kVertex ? "vertex" : "fragment") + " function (TYPE " + std::to_string(f->type) + ")");
+        failed(std::string(function ? function : "(null)") + " is not a " + (want == MetalFunction::kVertex ? "vertex" : "fragment") + " function (TYPE " + std::to_string(f->type) + ")");
         return false;
     }
     return true;
