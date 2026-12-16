@@ -23,12 +23,12 @@
  * is given for it. And one bit as linux-firmware's msnv11.bin for the same chip has it (the sc7280 boards, whose Wi-Fi
  * is ath11k's, as here): tag 161's first word, bit 17, set in the phone's file (0x000ff001) and clear in that one
  * (0x000df003). Set, the Wi-Fi of the same chip stopped hearing 5 GHz the moment it began to join a network while
- * the patch ran, and never joined (hakios-sm7325 logs 140525, 141224, 152406, 153051); Android's own Wi-Fi driver
+ * the patch ran, and never joined (darwin-sm7325 logs 140525, 141224, 152406, 153051); Android's own Wi-Fi driver
  * copes with it, ath11k does not. Found by halves on the phone: no NVM, the Wi-Fi joined; the phone's with tags
  * 153, 154 and 161 as linux-firmware's, it joined; 161 alone, it joined; this bit alone, it joined (logs 153440,
  * 153740, 153950, 154213).
  *
- * (From xnu-kernel-qcom's drivers/board/bt_qca.h, by the same authors as HakiOS; there the ELF patch was waited on
+ * (From xnu-kernel-qcom's drivers/board/bt_qca.h, by the same authors as Darwin; there the ELF patch was waited on
  * segment by segment and the NVM sent unchanged, which on this phone's file would have switched the controller to
  * 3.2 Mbit/s under a host at 115200.)
  */

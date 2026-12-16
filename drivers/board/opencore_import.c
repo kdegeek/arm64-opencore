@@ -1,5 +1,5 @@
 /*
- * Reading the board OpenCore handed over (opencore_import.h). The members of struct hakios_board and where they lie
+ * Reading the board OpenCore handed over (opencore_import.h). The members of struct darwin_board and where they lie
  * are board_fields.h, made from board.h when the kernel is built (tools/boards.py gen), so a member added to the
  * struct is imported without anything written here.
  *
@@ -14,7 +14,7 @@
 #include "opencore_import.h"
 #include "board_fields.h"
 
-#define FIELDS (sizeof(hakios_fields) / sizeof(hakios_fields[0]))
+#define FIELDS (sizeof(darwin_fields) / sizeof(darwin_fields[0]))
 
 static bool
 digit_of(char c, unsigned base, unsigned *value)
@@ -55,7 +55,7 @@ number_of(const char *text, size_t length, uint64_t *value, bool *negative)
 
 /* Whether KEY names FIELD, and how far from its first element: "a.b[2].c[0]" against "a.b[].c[]". */
 static bool
-names_field(const struct hakios_field *field, const char *key, size_t length, size_t *offset)
+names_field(const struct darwin_field *field, const char *key, size_t length, size_t *offset)
 {
 	const char *pattern = field->path;
 	size_t at = 0, from = field->offset;
@@ -94,14 +94,14 @@ names_field(const struct hakios_field *field, const char *key, size_t length, si
 }
 
 static bool
-set_field(const struct hakios_field *field, char *to, const char *value, size_t length, char *strings, size_t room,
+set_field(const struct darwin_field *field, char *to, const char *value, size_t length, char *strings, size_t room,
     size_t *used)
 {
 	uint64_t n;
 	bool negative;
 
 	switch (field->kind) {
-	case HAKIOS_FIELD_STRING:
+	case DARWIN_FIELD_STRING:
 		if (*used >= room || length >= room - *used) {
 			return false;
 		}
@@ -110,21 +110,21 @@ set_field(const struct hakios_field *field, char *to, const char *value, size_t 
 		*(const char **)(void *)to = strings + *used;
 		*used += length + 1;
 		return true;
-	case HAKIOS_FIELD_CHARS:
+	case DARWIN_FIELD_CHARS:
 		if (length >= field->size) {
 			return false;
 		}
 		memset(to, 0, field->size);
 		memcpy(to, value, length);
 		return true;
-	case HAKIOS_FIELD_UINT:
-	case HAKIOS_FIELD_INT: {
+	case DARWIN_FIELD_UINT:
+	case DARWIN_FIELD_INT: {
 		if (field->size == 0 || field->size > 8 || !number_of(value, length, &n, &negative)) {
 			return false;
 		}
 		unsigned bits = 8u * field->size;
 
-		if (field->kind == HAKIOS_FIELD_UINT) {
+		if (field->kind == DARWIN_FIELD_UINT) {
 			if (negative || (bits < 64 && (n >> bits) != 0)) {
 				return false;
 			}
@@ -146,7 +146,7 @@ set_field(const struct hakios_field *field, char *to, const char *value, size_t 
 
 /* "features a b c": the bits of the names this kernel knows */
 static unsigned
-set_features(struct hakios_board *board, const char *value, size_t length, const char *const *features,
+set_features(struct darwin_board *board, const char *value, size_t length, const char *const *features,
     unsigned feature_count)
 {
 	unsigned unknown = 0;
@@ -173,14 +173,14 @@ set_features(struct hakios_board *board, const char *value, size_t length, const
 }
 
 bool
-hakios_board_import(const char *text, size_t size, struct hakios_board *board, char *strings, size_t room,
+darwin_board_import(const char *text, size_t size, struct darwin_board *board, char *strings, size_t room,
     const char *const *features, unsigned feature_count, unsigned *skipped)
 {
-	size_t magic = strlen(HAKIOS_OPENCORE_MAGIC), used = 0;
+	size_t magic = strlen(DARWIN_OPENCORE_MAGIC), used = 0;
 
 	*skipped = 0;
 	memset(board, 0, sizeof(*board));
-	if (size <= magic || memcmp(text, HAKIOS_OPENCORE_MAGIC, magic) != 0 || text[magic] != '\n') {
+	if (size <= magic || memcmp(text, DARWIN_OPENCORE_MAGIC, magic) != 0 || text[magic] != '\n') {
 		return false;
 	}
 	for (size_t at = magic + 1; at < size;) {
@@ -200,9 +200,9 @@ hakios_board_import(const char *text, size_t size, struct hakios_board *board, c
 			size_t offset = 0;
 			unsigned i;
 
-			for (i = 0; i < FIELDS && !names_field(&hakios_fields[i], key, key_length, &offset); i++) {
+			for (i = 0; i < FIELDS && !names_field(&darwin_fields[i], key, key_length, &offset); i++) {
 			}
-			if (i == FIELDS || !set_field(&hakios_fields[i], (char *)board + offset, value, value_length, strings,
+			if (i == FIELDS || !set_field(&darwin_fields[i], (char *)board + offset, value, value_length, strings,
 			    room, &used)) {
 				(*skipped)++;
 			}

@@ -56,6 +56,18 @@ PUBLIC = (
     'arch/arm64/boot',
     'LICENSES',
     'NOTICE.md',
+    # what the loader's and the kernel's build scripts read
+    'Kconfig',
+    'arch/arm64/Kconfig',
+    'drivers/Kconfig',
+    'build.config.arm64',
+    'build.config.arm64.llvm',
+    'build.config.bench',
+    'build.config.common',
+    'build.config.darwin27',
+    'build.config.loader',
+    'build.config.qemu',
+    'build.config.release',
     # the two files of the kernel's tree that the board tool and the kit's loader build read; nothing else of it
     'drivers/board/board.h',
     'kernel/host/llvm/place-kernel.py',

@@ -4,7 +4,7 @@
 
 # Arcturus Engine
 
-High-throughput userspace GPU execution engine, PM4 command stream compiler, and adaptive tile-memory scheduler targeting Qualcomm Adreno A6xx GPUs on **hakios**.
+High-throughput userspace GPU execution engine, PM4 command stream compiler, and adaptive tile-memory scheduler targeting Qualcomm Adreno A6xx GPUs on **darwin**.
 
 > **Which GPU.** What differs from chip to chip (GMEM size from the kernel, the CCU split, the bins' limits and
 > granules, the instruction cache, the magic registers) is a `ChipProfile` (`include/arcturus-engine/chip.hpp`), read
@@ -56,7 +56,7 @@ Arcturus Engine translates high-level graphics and compute workloads directly in
 - **Draw tables are not zeroed (`CommandBuffer::tablePiece`)**: they are slices of recycled write-combined slabs. Only the words the command processor waits on after a flush are zeroed (`render::kTableZeroedBytes`); every other word is whatever its writer leaves, so a writer writes all that will be read. `make test-poison` fills what is handed out with garbage first, and the tests have to pass so too.
 
 ### 2. In-Process Shader Compiler & Persistent Stage Cache (`compiler.cpp`, `link.cpp`, `ArcturusEngineCA.m`)
-- Compiles Apple IR (`.metallib` / bitcode) through hakios's AIR-to-NIR frontend and Mesa's `ir3` backend (`tools/mesa/`), linking VS/FS varyings and register allocations natively (`render::link`).
+- Compiles Apple IR (`.metallib` / bitcode) through darwin's AIR-to-NIR frontend and Mesa's `ir3` backend (`tools/mesa/`), linking VS/FS varyings and register allocations natively (`render::link`).
 - **Control-Byte Folding & Async Specialization**: Analyses constant-buffer control flow (`arcturus_engine_function_control_bytes`) to fold large uber-shaders (57k+ instruction words) down to compact specialized variants (~64–128 words) on dedicated `QOS_CLASS_USER_INITIATED` specialization queues with lock-free/mutex `_specFast[32]` lookup and `QOS_CLASS_USER_INTERACTIVE` window-server promotion.
 - **Persistent `.stage`, `.kernel` & `-fold-.stage` Seed Cache**: Caches both graphics stages and compute kernels (`compileAir`) in memory and on disk by compiler generation and AIR/constant hash, so that what has been compiled once is loaded from disk the next time. Variants are still made while a frame is shown, on the specialization queues; there is no dialog in the plug-in that compiles ahead of use.
 
@@ -89,7 +89,7 @@ settings, boot with each, use the phone the same way for the same time (unlock, 
 apps, go back), and take:
 
 ```sh
-sysctl kern.hakios.gpu_memory      # what each program holds: its buffers, the surfaces, what it keeps
+sysctl kern.darwin.gpu_memory      # what each program holds: its buffers, the surfaces, what it keeps
 ```
 
 with the number of `memorystatus` kills in the kernel log, and `metal_fps=sample`'s lines for the frame rate.
@@ -144,7 +144,7 @@ swift test
 In code: `Chip.all`, `Chip.matching("640")`, `Device.fake().makeBuffer(length:)` (`Sources/ArcturusKit`). Buffers and
 the chip table are what it wraps so far; pipelines and draws are still the C interface's.
 
-### Target Device Build (iOS / arm64e for hakios)
+### Target Device Build (iOS / arm64e for darwin)
 From the parent kernel workspace (`hakios-gpu`):
 ```sh
 bash ./darwin/userland/arcturus.sh

@@ -47,7 +47,7 @@
 #include "bt_queue.h"
 #include "log.h"
 
-HAKIOS_DEFINE_SAY(ml_get_interrupts_enabled())
+DARWIN_DEFINE_SAY(ml_get_interrupts_enabled())
 
 static const struct board_bt_controller *controller;
 static uint32_t quirks = BT_Q_DEFAULT;
@@ -55,7 +55,7 @@ static uint32_t trace;          /* bt_trace=N: the first N packets each way said
 static uint32_t said;           /* (how many have been) */
 
 /*
- * sysctl kern.hakios.bt_trace=N: the next N packets said, from now -- what happens as a device is paired, without a
+ * sysctl kern.darwin.bt_trace=N: the next N packets said, from now -- what happens as a device is paired, without a
  * boot's worth of packets before it. Advertising reports (LE Advertising Report, LE Extended Advertising Report) are
  * left out of those: in a busy place they are most of what the controller says. Read: how many are still to be said.
  */
@@ -75,8 +75,8 @@ trace_sysctl SYSCTL_HANDLER_ARGS
 	}
 	return error;
 }
-SYSCTL_DECL(_kern_hakios);
-SYSCTL_PROC(_kern_hakios, OID_AUTO, bt_trace, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED, NULL, 0, trace_sysctl, "I",
+SYSCTL_DECL(_kern_darwin);
+SYSCTL_PROC(_kern_darwin, OID_AUTO, bt_trace, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED, NULL, 0, trace_sysctl, "I",
     "Bluetooth: the next N packets between bluetoothd and the controller said in the log (advertising reports left out)");
 
 /* a packet's head in the log, while bt_trace lasts: > to the controller, < from it, = answered here, ~ sent in its place */

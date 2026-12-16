@@ -15,7 +15,7 @@
  * The boot arguments can leave drivers out of one boot, the board's description unchanged, for finding the driver a
  * boot stops in. -x is safe mode, as on a Mac: none of the board's drivers is started.
  * driver_block=NAME[,NAME] leaves out the drivers named, as hw.board.features names them.
- * Every driver asks hakios_board_has(), so this is the one place.
+ * Every driver asks darwin_board_has(), so this is the one place.
  */
 #include <libkern/libkern.h>
 #include <machine/machine_routines.h>
@@ -29,12 +29,12 @@
 #include "board_table.h"
 #include "opencore_import.h"
 
-static const struct hakios_board *found;
+static const struct darwin_board *found;
 static bool looked;
 static uint32_t blocked;                /* the features the boot arguments leave out */
 
 /* the board of the boot's description, and what it says that this kernel does not know */
-static struct hakios_board imported;
+static struct darwin_board imported;
 static char imported_strings[4096];
 static unsigned imported_skipped;
 
@@ -58,7 +58,7 @@ loader_named(const char *name)
 }
 
 /* the board the boot described, if it did and its name is the one the loader gave itself */
-static const struct hakios_board *
+static const struct darwin_board *
 board_of_the_boot(void)
 {
 	DTEntry chosen;
@@ -67,8 +67,8 @@ board_of_the_boot(void)
 
 	if (SecureDTLookupEntry(NULL, "/chosen", &chosen) != kSuccess ||
 	    SecureDTGetProperty(chosen, "opencore-board", &value, &size) != kSuccess ||
-	    !hakios_board_import(value, size, &imported, imported_strings, sizeof(imported_strings), hakios_feature_names,
-	    hakios_feature_count, &imported_skipped) || !loader_named(imported.name)) {
+	    !darwin_board_import(value, size, &imported, imported_strings, sizeof(imported_strings), darwin_feature_names,
+	    darwin_feature_count, &imported_skipped) || !loader_named(imported.name)) {
 		return NULL;
 	}
 	return &imported;
@@ -78,8 +78,8 @@ board_of_the_boot(void)
 static uint32_t
 feature_called(const char *name, size_t length)
 {
-	for (unsigned bit = 0; bit < hakios_feature_count; bit++) {
-		if (strlen(hakios_feature_names[bit]) == length && memcmp(hakios_feature_names[bit], name, length) == 0) {
+	for (unsigned bit = 0; bit < darwin_feature_count; bit++) {
+		if (strlen(darwin_feature_names[bit]) == length && memcmp(darwin_feature_names[bit], name, length) == 0) {
 			return 1u << bit;
 		}
 	}
@@ -89,7 +89,7 @@ feature_called(const char *name, size_t length)
 static uint32_t
 blocked_by_the_boot_args(void)
 {
-	char names[HAKIOS_FEATURES_TEXT];
+	char names[DARWIN_FEATURES_TEXT];
 	uint32_t mask = 0;
 	int safe;
 
@@ -110,16 +110,16 @@ blocked_by_the_boot_args(void)
 	return mask;
 }
 
-const struct hakios_board *
-hakios_board(void)
+const struct darwin_board *
+darwin_board(void)
 {
 	if (!looked) {
-		/* (the first call is hakios_board_init's, early in the boot, on the one processor there is then) */
+		/* (the first call is darwin_board_init's, early in the boot, on the one processor there is then) */
 		found = board_of_the_boot();
 		blocked = blocked_by_the_boot_args();
-		for (unsigned i = 0; found == NULL && i < hakios_board_count; i++) {
-			if (loader_named(hakios_boards[i].name)) {
-				found = &hakios_boards[i];
+		for (unsigned i = 0; found == NULL && i < darwin_board_count; i++) {
+			if (loader_named(darwin_boards[i].name)) {
+				found = &darwin_boards[i];
 				break;
 			}
 		}
@@ -129,32 +129,32 @@ hakios_board(void)
 }
 
 bool
-hakios_board_has(uint32_t feature)
+darwin_board_has(uint32_t feature)
 {
-	const struct hakios_board *board = hakios_board();
+	const struct darwin_board *board = darwin_board();
 
 	return board != NULL && (board->features & ~blocked & feature) != 0;
 }
 
 unsigned
-hakios_board_cpu_groups(void)
+darwin_board_cpu_groups(void)
 {
-	const struct hakios_board *board = hakios_board();
+	const struct darwin_board *board = darwin_board();
 	unsigned groups = 0;
 
-	while (board != NULL && groups < HAKIOS_CPU_GROUPS && board->cpufreq.domain_cores[groups] != 0) {
+	while (board != NULL && groups < DARWIN_CPU_GROUPS && board->cpufreq.domain_cores[groups] != 0) {
 		groups++;
 	}
 	return groups;
 }
 
 int
-hakios_board_cpu_group_of(unsigned core)
+darwin_board_cpu_group_of(unsigned core)
 {
-	const struct hakios_board *board = hakios_board();
+	const struct darwin_board *board = darwin_board();
 	unsigned first = 0;
 
-	for (unsigned group = 0; board != NULL && group < HAKIOS_CPU_GROUPS && board->cpufreq.domain_cores[group] != 0; group++) {
+	for (unsigned group = 0; board != NULL && group < DARWIN_CPU_GROUPS && board->cpufreq.domain_cores[group] != 0; group++) {
 		if (core < first + board->cpufreq.domain_cores[group]) {
 			return (int)group;
 		}
@@ -170,9 +170,9 @@ features_text(uint32_t mask, char *text, size_t size)
 	size_t at = 0;
 
 	text[0] = 0;
-	for (unsigned bit = 0; bit < hakios_feature_count; bit++) {
+	for (unsigned bit = 0; bit < darwin_feature_count; bit++) {
 		if (mask & (1u << bit)) {
-			at += (size_t)snprintf(text + at, size - at, "%s%s", at ? " " : "", hakios_feature_names[bit]);
+			at += (size_t)snprintf(text + at, size - at, "%s%s", at ? " " : "", darwin_feature_names[bit]);
 			if (at >= size) {
 				break;
 			}
@@ -193,10 +193,10 @@ board_say(const char *line)
 }
 
 void
-hakios_board_init(void)
+darwin_board_init(void)
 {
-	const struct hakios_board *board = hakios_board();
-	char features[HAKIOS_FEATURES_TEXT], line[160 + HAKIOS_FEATURES_TEXT];   /* (a board with every feature fits) */
+	const struct darwin_board *board = darwin_board();
+	char features[DARWIN_FEATURES_TEXT], line[160 + DARWIN_FEATURES_TEXT];   /* (a board with every feature fits) */
 
 	features_text(board != NULL ? board->features & ~blocked : 0, features, sizeof(features));
 	if (board != NULL) {
@@ -217,7 +217,7 @@ hakios_board_init(void)
 		}
 	} else {
 		snprintf(line, sizeof(line), "board: not one of the %u this kernel knows (/chosen/darwin-board): no device "
-		    "of a phone is touched\n", hakios_board_count);
+		    "of a phone is touched\n", darwin_board_count);
 	}
 	board_say(line);
 	if (board != NULL && (board->features & blocked) != 0) {
@@ -233,8 +233,8 @@ static int
 sysctl_board SYSCTL_HANDLER_ARGS
 {
 #pragma unused(oidp, arg1)
-	const struct hakios_board *board = hakios_board();
-	char features[HAKIOS_FEATURES_TEXT];
+	const struct darwin_board *board = darwin_board();
+	char features[DARWIN_FEATURES_TEXT];
 	const char *text;
 
 	switch (arg2) {

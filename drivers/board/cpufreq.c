@@ -35,25 +35,25 @@
 #include "mmio.h"
 #include "time.h"
 
-extern void hakios_tl(const char *format, ...) __printflike(1, 2);   /* the kernel's log beside the console (input.c) */
+extern void darwin_tl(const char *format, ...) __printflike(1, 2);   /* the kernel's log beside the console (input.c) */
 
 /* (the loader's log as well: this runs early, and the kernel's own log of a run keeps only its end) */
-#define tell hakios_say
+#define tell darwin_say
 
 /*
  * Where the block is, which layout it has and which cores each of its groups ("domains") has is the board's
  * data (board/board.h; soc.dtsi, cpufreq { }): on the two phones this was written for, three EPSS groups of
  * 0x1000 at 0x18591000 -- four small cores, three big, one biggest.
  */
-#define CPUFREQ_GROUPS          HAKIOS_CPU_GROUPS
+#define CPUFREQ_GROUPS          DARWIN_CPU_GROUPS
 
-static const struct cpufreq_hw_layout *layout = &cpufreq_hw_layouts[HAKIOS_CPUFREQ_EPSS];  /* (the board's, at the start) */
+static const struct cpufreq_hw_layout *layout = &cpufreq_hw_layouts[DARWIN_CPUFREQ_EPSS];  /* (the board's, at the start) */
 
 /* a group's block mapped, or 0 when the hardware is not in charge of the group's clock (Linux refuses such a group too) */
 static vm_offset_t
 domain_map(uint32_t domain)
 {
-	const struct hakios_board *board = hakios_board();
+	const struct darwin_board *board = darwin_board();
 	vm_offset_t base = ml_io_map(cpufreq_hw_domain(board, domain), cpufreq_hw_map_size(board));
 
 	return (rd(base + layout->enable) & 1) ? base : 0;
@@ -106,7 +106,7 @@ loop_speed(void)
 static int
 domain_of(uint32_t phys_id)
 {
-	return hakios_board_cpu_group_of((phys_id >> 8) & 0xff);
+	return darwin_board_cpu_group_of((phys_id >> 8) & 0xff);
 }
 
 static void
@@ -141,7 +141,7 @@ raise_domain(uint32_t domain, uint32_t cores)
  * tree's epss_l3_cpu ("qcom,lahaina-epss-l3-cpu", reg 0x18590000 0x4000), sits just before the cores' groups and has
  * their layout: the table at +0x100 (300-1516 MHz here), the row wanted at +0x320 (upstream Linux's sc7280/sm8250
  * epss-l3), which the boot loader leaves at row 0. Raising it changed nothing measured: the chase 7.28 ns against 7.21
- * after, SpringBoard's turn after a tap on an icon 188-193 ms against 190-230 (logs/182753-run.log in hakios-sm7325;
+ * after, SpringBoard's turn after a tap on an icon 188-193 ms against 190-230 (logs/182753-run.log in darwin-sm7325;
  * a first look, 8.11 against 6.83, did not come again). So it is left where the boot loader put it.
  */
 #define L3_EPSS                 0x18590000
@@ -169,7 +169,7 @@ l3_chase_ns(vm_offset_t buffer)
 static void
 l3_raise(void)
 {
-	const struct cpufreq_hw_layout *l3 = &cpufreq_hw_layouts[HAKIOS_CPUFREQ_EPSS];  /* (EPSS's, on either kind of chip) */
+	const struct cpufreq_hw_layout *l3 = &cpufreq_hw_layouts[DARWIN_CPUFREQ_EPSS];  /* (EPSS's, on either kind of chip) */
 	uint32_t enabled = 0, probe = 0, top = 0, top_khz = 0, was, lines = L3_CHASE_BYTES / 64, seed = 12345;
 	vm_offset_t base, buffer = 0;
 	char line[600];
@@ -180,8 +180,8 @@ l3_raise(void)
 	if (enabled == 0 && probe == 0) {
 		return;
 	}
-	if (hakios_board()->cpufreq.epss != L3_EPSS + 0x1000) {
-		tell("l3: not this SoC's layout (the cores' EPSS at %#x): left alone\n", hakios_board()->cpufreq.epss);
+	if (darwin_board()->cpufreq.epss != L3_EPSS + 0x1000) {
+		tell("l3: not this SoC's layout (the cores' EPSS at %#x): left alone\n", darwin_board()->cpufreq.epss);
 		return;
 	}
 	base = ml_io_map(L3_EPSS, 0x1000);
@@ -250,7 +250,7 @@ l3_raise(void)
  * and state); llcc=2: the processors' slice (1) and the one of the SMMU's table walks (13) programmed as Linux does
  * and activated, the GPU's two (11, 12) programmed only (activating those is the GPU's own business), and a load
  * chasing through 1-6 MB before and after. The slices activated here are taken back on the way to the loader.
- * What it found here (logs/194716-run.log in hakios-sm7325): version 2.0, two banks, no slice programmed or active.
+ * What it found here (logs/194716-run.log in darwin-sm7325): version 2.0, two banks, no slice programmed or active.
  * With the processors' slice on, the kernel's chase through 3 MB took 20.7 ns a load against 25.8 (1-2 MB and 4-6 MB
  * the same), but nothing else measured moved: SpringBoard's turn after a tap on an icon 180-190 ms against 196-197,
  * the gap before the opening animation 225-233 ms against 192-242. So it is left off, as the L3's clock is.
@@ -344,8 +344,8 @@ llcc_setup(void)
 		return;
 	}
 	/* (an SM8250's OSM is where an SM7325's EPSS is, and its slices are not these) */
-	if (hakios_board()->cpufreq.epss != L3_EPSS + 0x1000 || hakios_board()->cpufreq.block != HAKIOS_CPUFREQ_EPSS) {
-		tell("llcc: not this SoC (the cores' %s at %#x): left alone\n", layout->name, hakios_board()->cpufreq.epss);
+	if (darwin_board()->cpufreq.epss != L3_EPSS + 0x1000 || darwin_board()->cpufreq.block != DARWIN_CPUFREQ_EPSS) {
+		tell("llcc: not this SoC (the cores' %s at %#x): left alone\n", layout->name, darwin_board()->cpufreq.epss);
 		return;
 	}
 	llcc_bcast = ml_io_map(LLCC_BCAST, LLCC_SIZE);
@@ -463,14 +463,14 @@ static bool park_wanted;
  * only after GOV_DOWN_LOOKS looks wanted it, to the most any of them wanted. A group with a core the kernel has
  * not got -- the small one, whose core 0 is the loader's, serving the flash while the kernel runs -- stays at
  * its top row. Not with thermal=2, which holds the rows back itself. At the run's end every group is put back
- * at its top row (hakios_ddr_quiesce, on every way back).
+ * at its top row (darwin_ddr_quiesce, on every way back).
  */
 #define GOV_HEADROOM_PCT        125
 #define GOV_UP_BUSY             90
 #define GOV_DOWN_LOOKS          4
 #define GOV_ROWS                40
 /*
- * And while the interface moves -- a finger on the screen, or a frame shown (hakios_cpufreq_hint(): the touch driver's
+ * And while the interface moves -- a finger on the screen, or a frame shown (darwin_cpufreq_hint(): the touch driver's
  * samples, the display's swaps) in the last GOV_HINT_MS -- no governed group below GOV_HINT_PCT of its top speed. By
  * load alone a frame's work came in bursts of a few milliseconds every 8.3, half the look busy or less, and the governor
  * held the big cores at 691-806 MHz between gestures and well into each: on the home screen's pages a frame in six
@@ -485,11 +485,11 @@ static bool park_wanted;
  * core. The panel's thermal limits (LMh) still have the last word on a hot phone.
  */
 #define GOV_HINT_PCT            100
-/* (boot-arg gov_hint_pct=N and sysctl kern.hakios.gov_hint_pct: another floor while the interface moves, 0 to 100 -- for
+/* (boot-arg gov_hint_pct=N and sysctl kern.darwin.gov_hint_pct: another floor while the interface moves, 0 to 100 -- for
  * an A/B in one boot, the governor taking a change at its next look) */
 static uint32_t gov_hint_pct = GOV_HINT_PCT;
-SYSCTL_DECL(_kern_hakios);
-SYSCTL_UINT(_kern_hakios, OID_AUTO, gov_hint_pct, CTLFLAG_RW | CTLFLAG_LOCKED, &gov_hint_pct, 0,
+SYSCTL_DECL(_kern_darwin);
+SYSCTL_UINT(_kern_darwin, OID_AUTO, gov_hint_pct, CTLFLAG_RW | CTLFLAG_LOCKED, &gov_hint_pct, 0,
     "the governed groups' floor while the interface moves, in % of their top speed");
 static uint64_t gov_hint_at;            /* mach_absolute_time() of the last hint */
 static uint64_t gov_hint_span;          /* GOV_HINT_MS in absolute time */
@@ -529,7 +529,7 @@ static void
 gov_start(void)
 {
 	const ml_topology_info_t *topology = ml_get_topology_info();
-	const struct hakios_board *board = hakios_board();
+	const struct darwin_board *board = darwin_board();
 	uint32_t on = 1, thermal = 1, had[CPUFREQ_GROUPS] = { 0 };
 
 	PE_parse_boot_argn("cpu_gov", &on, sizeof(on));
@@ -579,7 +579,7 @@ gov_start(void)
 
 /* The interface moves: a touch sample, a frame shown (see GOV_HINT_MS). Any context but an interrupt's; cheap. */
 void
-hakios_cpufreq_hint(void)
+darwin_cpufreq_hint(void)
 {
 	os_atomic_store(&gov_hint_at, mach_absolute_time(), relaxed);
 }
@@ -729,12 +729,12 @@ park_thread(void *arg __unused, wait_result_t wr __unused)
 				memset(gov[d].looks_at, 0, sizeof(gov[d].looks_at));
 			}
 			/* (and how often programs read the timer themselves: each one a trap to the EL0 vector's 24 MHz answer, locore.s) */
-			extern uint64_t hakios_tb_emulated;
+			extern uint64_t darwin_tb_emulated;
 			static uint64_t tb_said;
-			uint64_t tb_now = hakios_tb_emulated, tb_ns;
+			uint64_t tb_now = darwin_tb_emulated, tb_ns;
 
 			absolutetime_to_nanoseconds(now - said, &tb_ns);
-			hakios_tl("tl: k %u looks (%u while the interface moved), %u times the small cores taken, %u times parked again, %s now;%s; "
+			darwin_tl("tl: k %u looks (%u while the interface moved), %u times the small cores taken, %u times parked again, %s now;%s; "
 			    "timer reads trapped: %llu/s\n",
 			    park_stat.looks, gov_hinted, park_stat.unparked, park_stat.parks, !parking ? "never parked" : parked ? "parked" : "taken",
 			    rows, tb_ns >= 1000000 ? (tb_now - tb_said) * 1000ull / (tb_ns / 1000000ull) : 0ull);
@@ -759,9 +759,9 @@ park_start(void)
 	}
 }
 
-/* every group back at its top row and the cache slices as the boot loader left them, for the loader (hakios_ddr_quiesce) */
+/* every group back at its top row and the cache slices as the boot loader left them, for the loader (darwin_ddr_quiesce) */
 void
-hakios_cpufreq_quiesce(void)
+darwin_cpufreq_quiesce(void)
 {
 	if (gov_on) {
 		gov_quiesce();
@@ -770,26 +770,26 @@ hakios_cpufreq_quiesce(void)
 }
 
 void
-hakios_cpufreq_init(void)
+darwin_cpufreq_init(void)
 {
 	const ml_topology_info_t *topology = ml_get_topology_info();
 	uint32_t enabled = 0, cores[CPUFREQ_GROUPS] = { 0 }, before, here;
 
-	hakios_cpuload_start();
+	darwin_cpuload_start();
 	PE_parse_boot_argn("cpufreq", &enabled, sizeof(enabled));
 	if (CONFIG_QCOM_DDR_VOTE) {
-		hakios_ddr_init(enabled != 0);  /* (the memory first, as before: bsd/dev/board/ddr.c) */
+		darwin_ddr_init(enabled != 0);  /* (the memory first, as before: bsd/dev/board/ddr.c) */
 	}
 	if (!enabled) {
 		park_start();           /* (the small cores parked all the same: no clocks are touched for that) */
 		return;
 	}
-	if (!hakios_board_has(HAKIOS_HAS_CPUFREQ_EPSS)) {
+	if (!darwin_board_has(DARWIN_HAS_CPUFREQ_EPSS)) {
 		tell("cpufreq: disabled: this board's board.dts lists no \"cpufreq-epss\"\n");
 		park_start();
 		return;
 	}
-	layout = cpufreq_hw_layout(hakios_board());
+	layout = cpufreq_hw_layout(darwin_board());
 	for (unsigned int i = 0; i < topology->num_cpus; i++) {
 		int domain = domain_of(topology->cpus[i].phys_id);
 
@@ -806,7 +806,7 @@ hakios_cpufreq_init(void)
 		}
 	}
 	tell("cpufreq: on core %u a loop ran at %u, now at %u\n", here, before, loop_speed());
-	hakios_membench();                      /* (after the cores' clocks: bsd/dev/board/bench.c) */
+	darwin_membench();                      /* (after the cores' clocks: bsd/dev/board/bench.c) */
 	l3_raise();
 	llcc_setup();
 	/* the groups by their load from here on (cpu_gov), and the small cores parked (park_small): one thread looks */
