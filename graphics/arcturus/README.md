@@ -106,6 +106,7 @@ Raise a limit only if the kills do not go up.
 | `src/` | Core C++17 implementation (`render.cpp`, `command.cpp`, `compute.cpp`, `texture.cpp`, `compiler.cpp`, `link.cpp`, `metallib.cpp`, `pm4.cpp`, `gpu.cpp`, `iokit_transport.cpp`, `c_api.cpp`, `fake_gpu.cpp`) |
 | `runtime/` | Apple OS compositor/graphics runtime layer (`ArcturusEngine.m`, `ArcturusEngineCA.m`, `ArcturusEngine.plist`) and runtime integration checks (`runtime/validation/`) |
 | `validation/` | Host unit & regression validation suite (`render_test.cpp`, `a6xx_test.cpp`, `command_test.cpp`, `texture_test.cpp`, `ubwc_test.cpp`, etc.) plus IR/bitcode test fixtures |
+| `Package.swift`, `Sources/`, `Tests/` | The Swift package: `ArcturusKit` and the `arcturus` tool |
 | `helper/` | Rust CLI & library (`arcturus-helper`) for `.stage`/`.kernel` cache inspection, pruning, warmup status, and live log analysis |
 | `tools/` | `probe.cpp` (on-device hardware bring-up & microbenchmark probe), `sweep.cpp`, `check-a6xx.py`, `ir3-kernel.cc`, Mesa `ir3` build scripts & patches |
 
@@ -129,6 +130,19 @@ With a host Mesa build (`tools/mk-mesa-host.sh`):
 ```sh
 make test MESA=1 -j4
 ```
+
+### Swift (`ArcturusKit`)
+
+A Swift package over the C interface, built without Mesa and with the fake GPU, so it runs on a Mac:
+
+```sh
+swift run arcturus chips             # every Adreno of the engine's table and what it waits for
+swift run arcturus find Adreno740v2  # the rows for your phone's GPU (by name or chip id)
+swift test
+```
+
+In code: `Chip.all`, `Chip.matching("640")`, `Device.fake().makeBuffer(length:)` (`Sources/ArcturusKit`). Buffers and
+the chip table are what it wraps so far; pipelines and draws are still the C interface's.
 
 ### Target Device Build (iOS / arm64e for hakios)
 From the parent kernel workspace (`hakios-gpu`):

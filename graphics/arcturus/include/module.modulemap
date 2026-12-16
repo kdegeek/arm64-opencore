@@ -1,0 +1,5 @@
+// for Swift and other Clang-module users: the C interface only (the .hpp headers are C++ and not part of it)
+module CArcturus {
+    header "arcturus-engine/arcturus_engine.h"
+    export *
+}

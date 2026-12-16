@@ -275,6 +275,16 @@ void arcturus_engine_draw_group_stats(uint64_t built[8], uint64_t words[8], uint
 // word that it is that one: only a chip it names as another is refused, so that the window server stays on OpenGL ES there.
 bool arcturus_engine_chip_known(uint32_t chip) { return chips::known(chip); }
 const char* arcturus_engine_chip_status(uint32_t chip) { return chips::statusText(chips::status(chip)); }
+size_t arcturus_engine_chip_count(void) { return std::size(chips::kGenerated); }
+bool arcturus_engine_chip_at(size_t index, uint32_t* chip, const char** name, uint32_t* generation, bool* verified) {
+    if (index >= std::size(chips::kGenerated)) return false;
+    const ChipProfile& p = chips::kGenerated[index];
+    if (chip) *chip = p.chipId;
+    if (name) *name = p.name;
+    if (generation) *generation = p.generation;
+    if (verified) *verified = p.verified;
+    return true;
+}
 void arcturus_engine_allow_unverified_chips(bool allow) { chips::unverifiedAllowed().store(allow, std::memory_order_relaxed); }
 [[maybe_unused]] static bool chipKnown(uint32_t chip) { return arcturus_engine_chip_known(chip); }
 

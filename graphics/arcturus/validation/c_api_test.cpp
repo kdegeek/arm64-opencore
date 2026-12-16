@@ -68,6 +68,15 @@ TEST(c_api_copy_and_callbacks) {
     CHECK(strstr(arcturus_engine_chip_status(0x06060000), "no phone has run") != nullptr);  // an A660: a row nobody ran
     CHECK(strstr(arcturus_engine_chip_status(0x12345678), "no row") != nullptr);
     CHECK(strstr(arcturus_engine_chip_status(0x06030500), "ready") != nullptr);
+    // the table by index: every row reads back, the one that a phone ran is among them, and there is no row past the end
+    uint32_t id = 0, generation = 0;
+    const char* name = nullptr;
+    bool verified = false, sawThisPhone = false;
+    for (size_t i = 0; i < arcturus_engine_chip_count(); i++) {
+        CHECK(arcturus_engine_chip_at(i, &id, &name, &generation, &verified) && name != nullptr && generation >= 6);
+        sawThisPhone |= id == 0x06030500 && verified;
+    }
+    CHECK(sawThisPhone && !arcturus_engine_chip_at(arcturus_engine_chip_count(), nullptr, nullptr, nullptr, nullptr));
     CHECK(strlen(arcturus_engine_error()) > 0);
 }
 
