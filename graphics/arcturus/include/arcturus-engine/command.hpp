@@ -347,7 +347,7 @@ public:
     public:
         // whether REG held VALUE; it holds VALUE from now on
         bool hold(uint32_t reg, uint32_t value) {
-            if (table_.empty() || 2 * (used_ + 1) > table_.size()) grow();
+            if (__builtin_expect(table_.empty(), 0)) grow();
             const size_t mask = table_.size() - 1;
             // (the product's high bits: its low ones are the register's low ones alone, and registers a table apart met)
             for (size_t i = (reg * 2654435761u) >> shift_;; i = (i + 1) & mask) {
@@ -360,7 +360,8 @@ public:
                 if (e.key == kEmpty) {
                     e.key = reg;
                     e.value = value;
-                    used_++;
+                    // (grown here, where the table gets fuller, not asked before each of a draw's 500 lookups)
+                    if (__builtin_expect(2 * ++used_ >= table_.size(), 0)) grow();
                     return false;
                 }
             }
