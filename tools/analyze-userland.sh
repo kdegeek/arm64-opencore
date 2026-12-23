@@ -1,8 +1,8 @@
 #!/bin/bash
 # clang's static analyzer on the user space this repository has for Darwin: the libraries put into
 # Darwin's processes and the programs of the small image (userland/userland/src, darwin/userland), against
-# the SDK the builds use. What it finds is listed, file by file, for a person to judge -- the kernel's
-# side is kernel/syntax-check.sh --analyze.
+# the SDK the builds use. What it finds is listed, file by file, for a person to judge. The kernel's side has
+# no analyzer script in this repository yet.
 #
 #   tools/analyze-userland.sh [--why] [FILE...]
 #
